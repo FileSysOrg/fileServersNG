@@ -177,7 +177,7 @@ public class ScenarioDoubleRenameShuffleInstance implements ScenarioInstance
                     }
                     
                     fileFrom = r.getFrom();
-                    
+
                     /**
                      * This shuffle reverses the rename out of the way and then copies the 
                      * content only.   Finally it moves the temp file into place for the subsequent 
@@ -195,7 +195,7 @@ public class ScenarioDoubleRenameShuffleInstance implements ScenarioInstance
                     String oldFolder = paths[0];
            
                     ArrayList<Command> commands = new ArrayList<Command>();
-                    
+
                     RenameFileCommand r1 = new RenameFileCommand(fileEnd, fileMiddle, r.getRootNodeRef(), oldFolder + "\\" + fileEnd, oldFolder + "\\" + fileMiddle);
                     commands.add(r1);
                     CopyContentCommand copyContent = new CopyContentCommand(fileFrom, fileMiddle, r.getRootNodeRef(), oldFolder + "\\" + fileFrom, oldFolder + "\\" + fileMiddle);
@@ -219,6 +219,25 @@ public class ScenarioDoubleRenameShuffleInstance implements ScenarioInstance
                     
                     isComplete = true;
                     return new CompoundCommand(commands);                                        
+                }
+
+                // Check if the original file has been renamed twice
+                else if ( fileEnd.equalsIgnoreCase( r.getFrom())) {
+
+                    // DEBUG
+                    if ( logger.isDebugEnabled()) {
+                        logger.debug("Update fileEnd from: " + fileEnd + ", to: " + r.getTo());
+                        logger.debug("  Scenario: fileFrom=" + fileFrom + ", fileMiddle=" + fileMiddle + ", fileEnd=" + fileEnd);
+                    }
+
+                    // Update the original file name for the shuffle
+                    fileEnd = r.getTo();
+
+                    // Return a rename operation to do the file rename
+                    String[] paths = FileName.splitPath(r.getFromPath());
+                    String oldFolder = paths[0];
+
+                    return new RenameFileCommand(r.getFrom(), fileEnd, r.getRootNodeRef(), oldFolder + "\\" + r.getFrom(), oldFolder + "\\" + fileEnd);
                 }
             }
 
@@ -334,7 +353,7 @@ public class ScenarioDoubleRenameShuffleInstance implements ScenarioInstance
     
     public String toString()
     {
-        return "ScenarioDoubleRename:" + fileMiddle;
+        return "[ScenarioDoubleRename:fileFrom=" + fileFrom + ", fileMiddle=" + fileMiddle + ", fileEnd=" + fileEnd + "]";
     }
 
     public void setTimeout(long timeout)

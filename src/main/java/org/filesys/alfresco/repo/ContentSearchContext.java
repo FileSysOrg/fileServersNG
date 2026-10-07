@@ -32,6 +32,7 @@ import org.alfresco.service.cmr.repository.InvalidNodeRefException;
 import org.alfresco.service.cmr.repository.NodeRef;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.filesys.debug.Debug;
 import org.filesys.server.filesys.*;
 import org.filesys.server.filesys.pseudo.PseudoFile;
 import org.filesys.server.filesys.pseudo.PseudoFileList;
@@ -251,6 +252,8 @@ public class ContentSearchContext extends SearchContext
 		            nextInfo = cifsHelper.getFileInformation(nextNodeRef, "", false, lockedFilesAsOffline);
 		            info.copyFrom(nextInfo);
 
+                    Debug.println("nextInfo: " + nextInfo);
+
 		            /**
 		             * Apply in flight correction
 		             */
@@ -258,7 +261,8 @@ public class ContentSearchContext extends SearchContext
 		            {
 		                corrector.correct(info, m_relPath);
 		            }
-		            
+
+                    Debug.println("correctedInfo: " + info);
 	        	}
 	        	catch ( InvalidNodeRefException ex) {
 

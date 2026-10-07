@@ -50,6 +50,4 @@ public interface EvaluatorContext
      * @return the session state for this context.
      */
     public Map<String, Object> getSessionState();
-    
-    
 }

@@ -44,4 +44,9 @@ public class DoNothingCommand implements Command
     {
         return TxnReadState.TXN_NONE;
     }
+
+    public String toString()
+    {
+        return "DoNothingCommand";
+    }
 }

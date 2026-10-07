@@ -40,6 +40,7 @@ import java.util.StringTokenizer;
 
 import org.alfresco.error.AlfrescoRuntimeException;
 import org.filesys.alfresco.repo.CommandExecutorImpl.PropagatingException;
+import org.filesys.debug.Debug;
 import org.filesys.server.filesys.FileAttribute;
 import org.filesys.server.filesys.FileExistsException;
 import org.filesys.server.filesys.FileName;
@@ -343,15 +344,15 @@ public class SMBHelper
         else
         {
             Map<QName, Serializable> nodeProperties = fileFolderInfo.getProperties();
-            
+
             // Get the file size from the content
-            
             ContentData contentData = (ContentData) nodeProperties.get(ContentModel.PROP_CONTENT);
             long size = 0L;
             if (contentData != null)
             {
                 size = contentData.getSize();
             }
+
             fileInfo.setSize(size);
             
             // Set the allocation size by rounding up the size to a 512 byte block boundary

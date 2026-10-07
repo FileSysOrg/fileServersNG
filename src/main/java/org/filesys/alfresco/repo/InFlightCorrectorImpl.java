@@ -66,6 +66,9 @@ public class InFlightCorrectorImpl implements InFlightCorrector
             FileStateCache cache = tctx.getStateCache();
             FileState fstate = cache.findFileState( path, true);
 
+            Debug.println("InFlightCorrector: fstate=" + fstate);
+            fstate.DumpAttributes();
+
             // Save the original and cached file size
             long infSize = info.getSize();
             long fsSize = fstate.getFileSize();

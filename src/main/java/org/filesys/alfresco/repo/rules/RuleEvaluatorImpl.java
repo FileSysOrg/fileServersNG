@@ -72,7 +72,13 @@ public class RuleEvaluatorImpl implements RuleEvaluator
         public Map<String, Object> getSessionState()
         {
             return sessionState;
-        }     
+        }
+
+        @Override
+        public String toString()
+        {
+            return "EvaluatorContextImpl [sessionState=" + sessionState + ", currentScenarioInstances=" + currentScenarioInstances + "]";
+        }
     } 
     
     public void init()
@@ -131,8 +137,13 @@ public class RuleEvaluatorImpl implements RuleEvaluator
                 Command executor = scenario.evaluate(operation);
                 if(executor != null)
                 {
-                    results.add(new ScenarioResult(scenario, executor));
+                    ScenarioResult res = new ScenarioResult(scenario, executor);
 
+                    // DEBUG
+                    if ( logger.isDebugEnabled())
+                        logger.debug("Add ScenarioResult:" + res);
+
+                    results.add( res);
                 }
                 if(scenario.isComplete())
                 {
@@ -144,7 +155,7 @@ public class RuleEvaluatorImpl implements RuleEvaluator
                     i.remove();
                 }
             }
-        } // End of syncronized block
+        } // End of synchronized block
       
         // results contains the results of the evaluator
         

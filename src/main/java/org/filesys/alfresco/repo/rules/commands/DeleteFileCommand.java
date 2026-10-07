@@ -71,4 +71,9 @@ public class DeleteFileCommand implements Command
     {
         return TxnReadState.TXN_READ_WRITE;
     }
+
+    public String toString()
+    {
+        return "DeleteFileCommand [name=" + name + ", rootNode=" + rootNode + ", path=" + path + "]";
+    }
 }

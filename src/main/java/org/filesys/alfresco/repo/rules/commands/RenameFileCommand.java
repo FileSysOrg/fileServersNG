@@ -109,4 +109,9 @@ public class RenameFileCommand implements Command
     {
         return isSoft;
     }
+
+    public String toString()
+    {
+        return "RenameFileCommand [from=" + from + ", to=" + to + ", rootNode=" + rootNode + ", fromPath=" + fromPath + ", toPath=" + toPath + ", isSoft=" + isSoft + "]";
+    }
 }

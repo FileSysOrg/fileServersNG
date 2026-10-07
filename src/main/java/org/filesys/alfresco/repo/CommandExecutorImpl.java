@@ -203,7 +203,13 @@ public class CommandExecutorImpl implements CommandExecutor
                Object ret = null;
                logger.debug("compound command received");
                CompoundCommand x = (CompoundCommand)command;
-                      
+
+               if ( logger.isDebugEnabled()) {
+                   for(Command cmdPart : x.getCommands()) {
+                       logger.debug("  command: " + cmdPart);
+                   }
+               }
+
                for(Command compoundPart : x.getCommands())
                {
                    logger.debug("running part of compound command");

@@ -28,12 +28,18 @@ package org.filesys.alfresco.repo.rules;
 
 public class ScenarioResult
 {
+    ScenarioInstance scenario;
+    Command command;
+
     public ScenarioResult(ScenarioInstance scenario, Command command)
     {
         this.scenario = scenario;
         this.command = command;
     }
-    ScenarioInstance scenario;
-    Command command;
+
+    public String toString()
+    {
+        return "ScenarioResult [scenario=" + scenario + ", command=" + command + "]";
+    }
 };
 

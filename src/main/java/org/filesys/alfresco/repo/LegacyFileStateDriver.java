@@ -816,9 +816,9 @@ public class LegacyFileStateDriver implements ExtendedDiskInterface
                 if (finfo != null) {
 
                     // Update the file information with the latest file details
-                    if ( fstate.getFileSize() != -1L)
+                    if ( fstate.getFileSize() != -1L && fstate.getFileSize() > 0)
                         finfo.setFileSize(fstate.getFileSize());
-                    if ( fstate.getAllocationSize() != -1L)
+                    if ( fstate.getAllocationSize() != -1L && fstate.getAllocationSize() > 0)
                         finfo.setAllocationSize(fstate.getAllocationSize());
 
                     finfo.setAccessDateTime(fstate.getAccessDateTime());
@@ -826,12 +826,8 @@ public class LegacyFileStateDriver implements ExtendedDiskInterface
                     finfo.setModifyDateTime(fstate.getModifyDateTime());
 
                     // Make sure we do not return invalid size/allocation values
-                    if ( finfo.getSize() == -1L)
-                        finfo.setFileSize( 0);
-                    if ( finfo.getAllocationSize() == -1L)
-                        finfo.setAllocationSize( 0);
-
-                    return finfo;
+                    if ( finfo.getSize() != -1L && finfo.getAllocationSize() != -1L)
+                        return finfo;
                 }
             }
         }

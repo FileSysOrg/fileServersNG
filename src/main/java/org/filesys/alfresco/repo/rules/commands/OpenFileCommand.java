@@ -95,4 +95,9 @@ public class OpenFileCommand implements Command
     {
         return TxnReadState.TXN_READ_ONLY;
     }
+
+    public String toString()
+    {
+        return "OpenFileCommand [name=" + name + ", mode=" + mode + ", truncate=" + truncate + ", rootNode=" + rootNode + ", path=" + path + ", reqId=" + reqId + "]";
+    }
 }

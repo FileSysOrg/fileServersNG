@@ -85,4 +85,9 @@ public class CopyContentCommand implements Command
     {
         return TxnReadState.TXN_READ_WRITE;
     }
+
+    public String toString()
+    {
+        return "CopyContentCommand [from=" + from + ", to=" + to + ", rootNode=" + rootNode + ", fromPath=" + fromPath + ", toPath=" + toPath + "]";
+    }
 }

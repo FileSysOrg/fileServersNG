@@ -87,5 +87,9 @@ public class CreateFileCommand implements Command
     {
     	return isHidden;
     }
-    
+
+    public String toString()
+    {
+        return "CreateFileCommand [name=" + name + ", rootNode=" + rootNode + ", path=" + path + ", allocationSize=" + allocationSize + ", isHidden=" + isHidden + "]";
+    }
 }

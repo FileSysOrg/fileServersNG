@@ -131,7 +131,7 @@ public class SMBServerBean extends AbstractLifecycleBean
                 m_smbServer = null;
                 LicenceConfigSection licenceConfig = (LicenceConfigSection) m_filesysConfig.getConfigSection( LicenceConfigSection.SectionName);
 
-                if ( licenceConfig != null && licenceConfig.getLicenceKey() != null && licenceConfig.getLicenceKey().length() > 0) {
+                if ( licenceConfig != null) {
 
                     try {
 

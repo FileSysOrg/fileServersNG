@@ -35,10 +35,12 @@ import java.nio.file.StandardCopyOption;
 import java.util.*;
 
 import org.alfresco.error.AlfrescoRuntimeException;
+import org.alfresco.service.cmr.lock.LockStatus;
 import org.alfresco.service.cmr.repository.*;
 import org.alfresco.service.cmr.version.Version;
 import org.alfresco.service.cmr.version.VersionHistory;
 import org.alfresco.service.cmr.version.VersionService;
+import org.alfresco.util.TempFileProvider;
 import org.filesys.alfresco.AbstractServerConfigurationBean;
 import org.filesys.alfresco.base.AlfrescoContext;
 import org.filesys.alfresco.base.AlfrescoDiskDriver;
@@ -162,7 +164,7 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
     private String m_dirContentStore;
 
     // Enable use of move file when copying content from temporary file to the content store
-    private boolean m_useMoveTempFile = true;
+    private boolean m_useMoveTempFile = false;
 
     // Temporary file cleanup interval, in minutes
     private long m_tempFileCleanupInterval = 15 * 60 * 1000;  // ms, 15mins
@@ -295,6 +297,7 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
         File contentDir = new File(m_dirContentStore);
         m_dirContentStore = contentDir.getAbsolutePath().replace("/./", "/");
 
+/*
         // Set the temp folder to be used by the filesystem
         try {
             FSTempFileProvider.setTempDirRoot(m_dirRoot);
@@ -317,6 +320,7 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
         m_tempFileCleanupThread = new Thread(new TempFileCleanup(), "TempFileCleanupThread");
         m_tempFileCleanupThread.setDaemon(true);
         m_tempFileCleanupThread.start();
+*/
     }
     
     /**
@@ -1566,7 +1570,7 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
  
         if (logger.isDebugEnabled())
         {
-            logger.debug("RenameFile oldName=" + oldName + ", newName=" + newName + ", soft" + soft);
+            logger.debug("RenameFile oldName=" + oldName + ", newName=" + newName + ", soft=" + soft);
         }
         
         try
@@ -1596,11 +1600,11 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
             // Check if we are renaming a folder, or the rename is to a different folder
             boolean isFolder = getSMBHelper().isDirectory(nodeToMoveRef);
 
-            if ( isFolder == true || sameFolder == false) 
+            if ( isFolder || !sameFolder)
             {
                 
                 // Rename or move the file/folder to another folder
-                if (sameFolder == true)
+                if (sameFolder)
                 {
                     fileFolderService.rename(nodeToMoveRef, name);
                     if (logger.isDebugEnabled())
@@ -2141,7 +2145,7 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
          
         if(readLogger.isDebugEnabled())
         {
-            readLogger.debug("read File:" + file + ", size" + size);
+            readLogger.debug("read File:" + file + ", size=" + size);
         }
         
         if(file.isDirectory())
@@ -2154,16 +2158,27 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
         }
         
         // Read a block of data from the file
-        
-        int count = file.readFile(buffer, size, bufferPosition, fileOffset);
-        
-        if ( count == -1)
-        {
-            // Read count of -1 indicates a read past the end of file
-            
-            count = 0;
+        int count = 0;
+
+        synchronized ( file) {
+
+            // Read a block of data from the file into the buffer
+            try {
+                count = file.readFile(buffer, size, bufferPosition, fileOffset);
+            }
+            catch ( Throwable ex) {
+                logger.error("Error reading file: " + file, ex);
+
+                throw ex;
+            }
+
+            if (count == -1) {
+
+                // Read count of -1 indicates a read past the end of file
+                count = 0;
+            }
         }
-        
+
         // Debug
 
         //ContentContext ctx = (ContentContext) tree.getContext();
@@ -2270,8 +2285,9 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
         }
     	
     	// Write to the file
-        
-        file.writeFile(buffer, size, bufferOffset, fileOffset);
+        synchronized ( file) {
+            file.writeFile(buffer, size, bufferOffset, fileOffset);
+        }
 
         // Check if the file size was reduced by the write, may have been extended previously
         
@@ -2656,8 +2672,9 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
                 hiddenAspect.hideNodeExplicit(nodeRef);
             }
             
-            File file = FSTempFileProvider.createTempFile("cifs", ".bin");
-            
+//            File file = FSTempFileProvider.createTempFile("cifs", ".bin");
+            File file = TempFileProvider.createTempFile("cifs", ".bin");
+
             TempNetworkFile netFile = new TempNetworkFile(file, path);
             netFile.setChanged(true);
             
@@ -2888,8 +2905,9 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
                         case READ_WRITE:
                         {
                             logger.debug("open file for read write");
-                            File file = FSTempFileProvider.createTempFile("cifs", ".bin");
-                            
+//                            File file = FSTempFileProvider.createTempFile("cifs", ".bin");
+                            File file = TempFileProvider.createTempFile("cifs", ".bin");
+
                             lockKeeper.addLock(nodeRef);
 
                             if(!truncate)
@@ -2940,7 +2958,8 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
                           {
                               // consider this as open read/write/truncate)
                             logger.debug("open file write only");
-                            File file = FSTempFileProvider.createTempFile("cifs", ".bin");
+//                            File file = FSTempFileProvider.createTempFile("cifs", ".bin");
+                            File file = TempFileProvider.createTempFile("cifs", ".bin");
 
                             netFile = new TempNetworkFile(file, name);
                             
@@ -3175,6 +3194,7 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
             logger.debug("Close file:" + path + ", readOnly=" + file.isReadOnly() );
         }
 
+        // Check for a pseudo or in memory file
         if( file instanceof PseudoNetworkFile || file instanceof MemoryNetworkFile)
         {
             file.close();
@@ -3199,84 +3219,79 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
             return null;
         }
 
-        // Delete on close attribute - node needs to be deleted.
-        if(file.hasDeleteOnClose())
-        {
-            NodeRef target = null;
+        NodeRef target = null;
 
-            if(logger.isDebugEnabled())
-            {
+        // Check if the file is a re-used file, we need the original file
+        if (file instanceof ReUsedNetworkFile) {
+
+            // Get the original file
+            ReUsedNetworkFile reUsedFile = (ReUsedNetworkFile) file;
+            file = reUsedFile.getOriginalFile();
+        }
+
+        // Get the node ref from the file
+        if (file instanceof NodeRefNetworkFile) {
+
+            // Check for a link file
+            if (file instanceof LinkMemoryNetworkFile) {
+                LinkMemoryNetworkFile linkFile = (LinkMemoryNetworkFile) file;
+                target = linkFile.getLinkRef();
+
+                // Clear the delete on close flag
+                file.setDeleteOnClose(false);
+
+                // DEBUG
+                if (logger.isDebugEnabled())
+                    logger.debug("Deleting link file using nodeRef=" + target);
+            } else {
+                NodeRefNetworkFile nodeFile = (NodeRefNetworkFile) file;
+                target = nodeFile.getNodeRef();
+
+                // DEBUG
+                if (logger.isDebugEnabled())
+                    logger.debug("Deleting file using nodeRef=" + target);
+            }
+        } else {
+            // Need to lookup the node using the path
+            target = getSMBHelper().getNodeRef(rootNode, path);
+
+            // DEBUG
+            if (logger.isDebugEnabled())
+                logger.debug("Found target using path lookup, path=" + path + ", nodeRef=" + target);
+        }
+
+        // Delete on close attribute - node needs to be deleted.
+        if (file.hasDeleteOnClose() && target != null) {
+
+            if (logger.isDebugEnabled()) {
                 logger.debug("closeFile has delete on close set path:" + path);
             }
-            try
-            {
-                // Check if the file is a re-used file, we need the original file
-                if ( file instanceof ReUsedNetworkFile) {
 
-                    // Get the original file
-                    ReUsedNetworkFile reUsedFile = (ReUsedNetworkFile) file;
-                    file = reUsedFile.getOriginalFile();
+            // DEBUG
+            //
+            // Dump node details
+            if (logger.isDebugEnabled()) {
+                logger.debug("Close of file " + file + ", type=" + file.getClass().getTypeName());
+
+                Map<QName, Serializable> props = nodeService.getProperties(target);
+                logger.debug("Node properties (delete-on-close): nodeRef=" + target);
+
+                for (Map.Entry<QName, Serializable> prop : props.entrySet()) {
+                    logger.debug("  Property " + prop.getKey() + " = " + prop.getValue());
                 }
 
-                // Get the node ref from the file
-                if ( file instanceof NodeRefNetworkFile) {
+                Set<QName> aspects = nodeService.getAspects(target);
+                logger.debug("Node aspects (delete-on-close): nodeRef=" + target);
 
-                    // Check for a link file
-                    if ( file instanceof LinkMemoryNetworkFile) {
-                        LinkMemoryNetworkFile linkFile = (LinkMemoryNetworkFile) file;
-                        target = linkFile.getLinkRef();
-
-                        // Clear the delete on close flag
-                        file.setDeleteOnClose( false);
-
-                        // DEBUG
-                        if (logger.isDebugEnabled())
-                            logger.debug("Deleting link file using nodeRef=" + target);
-                   }
-                    else {
-                        NodeRefNetworkFile nodeFile = (NodeRefNetworkFile) file;
-                        target = nodeFile.getNodeRef();
-
-                        // DEBUG
-                        if(logger.isDebugEnabled())
-                            logger.debug("Deleting file using nodeRef=" + target);
-                    }
+                for (QName aspect : aspects) {
+                    logger.debug("  Aspect " + aspect.toString());
                 }
-                else {
-                    // Need to lookup the node using the path
-                    target = getSMBHelper().getNodeRef(rootNode, path);
+            }
 
-                    // DEBUG
-                    if(logger.isDebugEnabled())
-                        logger.debug("Found target using path lookup, path=" + path + ", nodeRef=" + target);
-                }
+            try {
 
-                if(target!=null)
-                {
-                    // DEBUG
-                    //
-                    // Dump node details
-                    if( logger.isDebugEnabled()) {
-                        logger.debug("Close of file " + file + ", type=" + file.getClass().getTypeName());
-
-                        Map<QName, Serializable> props = nodeService.getProperties(target);
-                        logger.debug("Node properties (delete-on-close): nodeRef=" + target);
-
-                        for (Map.Entry<QName, Serializable> prop : props.entrySet()) {
-                            logger.debug("  Property " + prop.getKey() + " = " + prop.getValue());
-                        }
-
-                        Set<QName> aspects = nodeService.getAspects(target);
-                        logger.debug("Node aspects (delete-on-close): nodeRef=" + target);
-
-                        for (QName aspect : aspects) {
-                            logger.debug("  Aspect " + aspect.toString());
-                        }
-                    }
-
-                    // Delete the node
-                    nodeService.deleteNode(target);
-                }
+                // Delete the node
+                nodeService.deleteNode(target);
             }
             catch (org.alfresco.repo.security.permissions.AccessDeniedException ex)
             {
@@ -3284,11 +3299,12 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
                 {
                     logger.debug("Delete file from close file- access denied", ex);
                 }
+
                 // Convert to a filesystem access denied status
                 throw new AccessDeniedException("Unable to delete " + path);
             }
 
-            // Still need to close the open file handle.
+            // Still need to close the open file handle
             file.close();
 
             if (logger.isDebugEnabled())
@@ -3297,6 +3313,40 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
             }
 
             return target;
+        }
+
+        // Check that the target node exists, if not then find using the path
+        if ( target != null) {
+            logger.debug("Close file=" + file.getFullName() + ", target: " + target + ", file class=" + file.getClass().getCanonicalName());
+            logger.debug("  File=" + file);
+
+            if ( !nodeService.exists( target)) {
+                logger.debug("Target nodeRef=" + target + " does not exist");
+                target = getSMBHelper().getNodeRef(rootNode, file.getFullName());
+                logger.debug("Found path=" + file.getFullName() + " at nodeRef=" + target);
+
+                // Update the noderef in the network file
+                if ( file instanceof ContentNetworkFile) {
+                    ((ContentNetworkFile) file).setNodeRef(target);
+                    logger.debug("Updated nodeRef in network file=" + file.getFullName() + " to " + target);
+                }
+            }
+        }
+
+        // Check if the file is locked and we are the owner
+        if ( target != null) {
+
+            // Check for an owned lock on the file
+            LockStatus lockStatus = lockService.getLockStatus( target);
+
+            if ( lockStatus == LockStatus.LOCK_OWNER) {
+
+                if ( logger.isDebugEnabled())
+                    logger.debug("Removing lock on file=" + file);
+
+                // Need to remove the lock from the file
+                lockKeeper.removeLock(target);
+            }
         }
 
         // Check for a temp file - which will be a new file or a read/write file
@@ -3312,7 +3362,7 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
                 }
 
                 // Some content was written to the temp file.
-                NodeRef target = getSMBHelper().getNodeRef(rootNode, tempFile.getFullName());
+                target = getSMBHelper().getNodeRef(rootNode, tempFile.getFullName());
 
                 lockKeeper.removeLock(target);
 
@@ -3395,9 +3445,10 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
 
                         writer.setMimetype(mimetype);
                         writer.setEncoding(encoding);
-//                        writer.putContent(tempFile.getFile());
+                        writer.putContent(tempFile.getFile());
 
-                        long fileSize = copyOrMoveContent( target, writer, tempFile.getFile());
+//                        long fileSize = copyOrMoveContent( target, writer, tempFile.getFile());
+                        long fileSize = tempFile.getFile().length();
 
                         if ( writer.getSize() != fileSize)
                             logger.debug("*** File size mismatch, writer=" + writer.getSize() + ", fileSize=" + fileSize);
@@ -3833,7 +3884,7 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
 
         // DEBUG
         long startTime = System.currentTimeMillis();
-
+/*
         // Move the temporary file to the content store, if enabled
         if ( m_useMoveTempFile) {
 
@@ -3883,7 +3934,7 @@ public class ContentDiskDriver2 extends  AlfrescoDiskDriver implements ExtendedD
                 logger.debug("Move content file does not exist - " + contentURL);
             }
         }
-
+*/
         try
         {
             // Get the input and output streams

@@ -432,10 +432,8 @@ public class NonTransactionalRuleContentDiskDriver implements ExtendedDiskInterf
         NodeRef rootNode = tctx.getRootNode();
         
         if(logger.isDebugEnabled())
-        {
             logger.debug("renameFile oldPath:" + oldPath + ", newPath:" + newPath);
-        }
-        
+
         DriverState driverState = getDriverState(sess);
         
         // Is this a rename within the same folder or a move between folders?
@@ -452,9 +450,29 @@ public class NonTransactionalRuleContentDiskDriver implements ExtendedDiskInterf
         {
         	if(oldFolder.equalsIgnoreCase(newFolder))
         	{
-        		logger.debug("renameFileCommand - is a rename within the same folder");
+                if ( logger.isDebugEnabled())
+        		    logger.debug("renameFileCommand - is a rename within the same folder");
+
+                // TEST List files in the rename folder
+                try {
+                    DiskInterface disk = (DiskInterface) tree.getSharedDevice().getInterface();
+                    SearchContext search = disk.startSearch( sess, tree, oldFolder + "\\*.*", FileAttribute.Normal, null);
+
+                    FileInfo fInfo = new FileInfo();
+                    while ( search.hasMoreFiles())
+                    {
+                        if ( search.nextFileInfo( fInfo))
+                            logger.debug("File=" + fInfo.getFileName());
+                    }
+                }
+                catch ( Exception ex) {
+                }
+
 
         		EvaluatorContext ctx = getEvaluatorContext(driverState, oldFolder);
+
+                if ( logger.isDebugEnabled())
+                    logger.debug("Eval ctx=" + ctx);
 
         		Operation o = new RenameFileOperation(oldFile, newFile, oldPath, newPath, rootNode);
         		Command c = ruleEvaluator.evaluate(ctx, o); 
@@ -501,10 +519,7 @@ public class NonTransactionalRuleContentDiskDriver implements ExtendedDiskInterf
     public long seekFile(SrvSession sess, TreeConnection tree,
             NetworkFile file, long pos, int typ) throws IOException
     {
-        long ret = diskInterface.seekFile(sess, tree, file, pos, typ);
-
-        
-        return ret;
+        return diskInterface.seekFile(sess, tree, file, pos, typ);
     }
 
     @Override
@@ -512,7 +527,6 @@ public class NonTransactionalRuleContentDiskDriver implements ExtendedDiskInterf
             String name, FileInfo info) throws IOException
     {
         diskInterface.setFileInformation(sess, tree, name, info);
-
     }
 
     @Override

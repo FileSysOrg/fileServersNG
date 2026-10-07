@@ -7,15 +7,15 @@ Builds the fileserversng AMP for Alfresco supporting Alfresco versions 6.2 to 26
 
 To build the fileServersNG AMP use `mvn clean install`, this will create the fileserversng-nn.m.amp. We now use the same
 version numbering as Alfresco, where `nn` is the two digit year of the release and `m` is the release number for that
-year, eg. fileserversng-26.1.amp.
+year, eg. fileserversng-26.2.amp.
 
 ## Running With Docker
 There is a separate project for building Docker images for various versions of Alfresco Community Edition [here](https://github.com/FileSysOrg/fileserversNG-docker).
 
 The Docker builds include a docker-compose.yml for running each version.
 
-To enable the file server SMB2/SMB3 functionality you will need a fileServersNG licence key. To request a trial licence
-email [info@filesys.org](mailto:info@filesys.org).
+The fileServersNG AMP contains a trial licence key that allows up to 5 clients. If you need a larger
+licence key for testing email [info@filesys.org](mailto:info@filesys.org).
 
 More information is available on the filesys.org Wiki pages [here](http://www.filesys.org/wiki/index.php).
 
@@ -29,7 +29,7 @@ pom.xml add the following sections :-
         <dependency>
             <groupId>org.filesys</groupId>
             <artifactId>fileserversng</artifactId>
-            <version>26.1</version>
+            <version>26.2</version>
         </dependency>
     </dependencies>
 

@@ -84,5 +84,9 @@ public class RestoreFileCommand implements Command
     {
         return allocationSize;
     }
-    
+
+    public String toString()
+    {
+        return "RestoreFileCommand [name=" + name + ", rootNode=" + rootNode + ", path=" + path + ", allocationSize=" + allocationSize + ", originalNodeRef=" + originalNodeRef + "]";
+    }
 }

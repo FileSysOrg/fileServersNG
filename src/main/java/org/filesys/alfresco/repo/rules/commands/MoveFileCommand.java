@@ -112,4 +112,9 @@ public class MoveFileCommand implements Command
     {
         return isMoveAsSystem;
     }
+
+    public String toString()
+    {
+        return "MoveFileCommand [from=" + from + ", to=" + to + ", rootNode=" + rootNode + ", fromPath=" + fromPath + ", toPath=" + toPath + ", isMoveAsSystem=" + isMoveAsSystem + "]";
+    }
 }

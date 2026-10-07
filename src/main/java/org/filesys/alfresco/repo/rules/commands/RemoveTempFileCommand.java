@@ -52,4 +52,9 @@ public class RemoveTempFileCommand implements Command
     {
         return networkFile;
     }
+
+    public String toString()
+    {
+        return "RemoveTempFileCommand [networkFile=" + networkFile + "]";
+    }
 }

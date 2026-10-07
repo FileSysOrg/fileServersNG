@@ -2211,19 +2211,13 @@ public class ServerConfigurationBean extends AbstractServerConfigurationBean imp
     @Override
     protected void processLicenceConfig() {
 
-        // Check if the licence key has been specified
-        if ( licenceConfigBean == null || licenceConfigBean.getLicenceKey() == null || licenceConfigBean.getLicenceKey().length() == 0) {
+        // Always create a licence configuration, if there is no licence key the trial licence will be used
+        LicenceConfigSection licenceConfig = new LicenceConfigSection( this);
+        licenceConfig.setProductEdition( "Alfresco");
 
-            // No valid licence key
-            removeConfigSection( LicenceConfigSection.SectionName);
-        }
-        else {
-
-            // Create the licence configuration
-            LicenceConfigSection licenceConfig = new LicenceConfigSection( this);
+        // Set the licence key, if available
+        if ( licenceConfigBean.getLicenceKey() != null && !licenceConfigBean.getLicenceKey().isEmpty())
             licenceConfig.setLicenceKey( licenceConfigBean.getLicenceKey());
-            licenceConfig.setProductEdition( "Alfresco");
-        }
     }
 
     @Override

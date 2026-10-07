@@ -74,4 +74,9 @@ public class CloseFileCommand implements Command
     {
         return TxnReadState.TXN_READ_WRITE;
     }
+
+    public String toString()
+    {
+        return "CloseFileCommand [name=" + name + ", networkFile=" + networkFile + ", rootNode=" + rootNode + ", path=" + path + "]";
+    }
 }
